@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ruggedx-triage-lookup"
+version = "0.1.0"
+description = "Shows ruggedx Triage's existing verdict beside the result of a skill or MCP scanner. Lookup only: sends a public name, never a file."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "ruggedx", email = "sales@ruggedx.si" }]
+dependencies = []
+
+[project.urls]
+Homepage = "https://ruggedx.si/triage.html"
+Documentation = "https://ruggedx.si/triage-api-docs.html"
+Source = "https://github.com/ruggedxsi/ruggedx-triage-lookup"
+
+[project.scripts]
+ruggedx-lookup = "ruggedx_triage_lookup.cli:main"
+
+[tool.setuptools]
+packages = ["ruggedx_triage_lookup"]
