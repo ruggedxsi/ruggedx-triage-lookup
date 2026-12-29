@@ -22,6 +22,7 @@ from . import __version__
 
 SITE = "https://ruggedx.si"
 MAX_ANSWER = 1024 * 1024
+PAUSES = (1.5, 3.0)  # seconds before asking again when the site's network answered with a web page instead of Triage
 RANK = {"clean": 1, "caution": 2, "insecure": 3, "suspicious": 4, "malicious": 5}
 MEANING = {
     "malicious": "Triage rates it harmful. Do not install or use it.",
@@ -256,6 +257,17 @@ class Client:
         return self._seen[item]
 
     def _ask(self, item: Item) -> Answer:
+        for pause in PAUSES:
+            answer = self._ask_once(item)
+            if answer is not None:
+                return answer
+            time.sleep(pause)
+        return self._ask_once(item) or Answer(
+            item, reason="The network in front of ruggedx.si stopped this lookup. It is not about your key. Try again later.", stop=True
+        )
+
+    def _ask_once(self, item: Item) -> Answer | None:
+        """None: a 403 web page from the network in front of the site ("checking your browser"). Triage never saw the request."""
         def no(reason: str, stop: bool = False) -> Answer:
             return Answer(item, reason=reason, stop=stop)
 
@@ -278,7 +290,10 @@ class Client:
                         raise TimeoutError
         except urllib.error.HTTPError as e:
             code, wait = e.code, e.headers.get("Retry-After", "") if e.headers else ""
+            page = "html" in (e.headers.get("Content-Type", "") if e.headers else "").lower()
             e.close()
+            if code == 403 and page:
+                return None
             if code in (401, 403):
                 return no("ruggedx Triage did not accept the key.", True)
             if code == 402:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ruggedx-triage-lookup"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shows ruggedx Triage's existing verdict beside the result of a skill or MCP scanner. Lookup only: sends a public name, never a file."
 readme = "README.md"
 license = "Apache-2.0"

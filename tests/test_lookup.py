@@ -203,6 +203,26 @@ class Lookups(Base):
                 self.assertIn("Not asked", c.lookup(core.parse_target("npm:b-mcp")).message)
                 self.assertEqual(len(Mock.seen), 1)
 
+    def test_a_web_page_is_not_a_refused_key(self):
+        page = (403, b"<!DOCTYPE html><title>Checking your browser</title>")
+        with mock.patch.object(core, "PAUSES", (0, 0)):
+            Mock.reply, Mock.headers_out, Mock.seen = page, {"Content-Type": "text/html"}, []
+            answer = self.client().lookup(core.parse_target("npm:a"))
+            self.assertIsNone(answer.verdict)
+            self.assertIn("not about your key", answer.message)
+            self.assertTrue(answer.stop)
+            self.assertEqual(len(Mock.seen), 3)
+            # Triage's own 403 is about the key, and is not asked again
+            Mock.reply, Mock.headers_out, Mock.seen = (403, {"error": "no"}), {}, []
+            self.assertIn("did not accept the key", self.client().lookup(core.parse_target("npm:a")).message)
+            self.assertEqual(len(Mock.seen), 1)
+            # one such page, then the answer
+            pages = [None]
+            real = core.Client._ask_once
+            with mock.patch.object(core.Client, "_ask_once", lambda c, i: pages.pop() if pages else core.Answer(i, "clean")):
+                self.assertEqual(self.client().lookup(core.parse_target("npm:a")).verdict, "clean")
+            self.assertIs(core.Client._ask_once, real)
+
     def test_redirects_are_not_followed(self):
         for where in [f"{self.site}/other", "https://evil.example/", "http://127.0.0.1/"]:
             Mock.reply, Mock.headers_out, Mock.seen = (302, b""), {"Location": where}, []
